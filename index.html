@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataOps Live — Instructor Triage</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS — matches reference visual pack
+    ============================================================ */
+    :root {
+      --bg:            var(--theme-background,       #ffffff);
+      --bg-light:      var(--theme-background-light, #f6f6f6);
+      --bg-mid:        var(--theme-background-mid,   #f0f0f0);
+      --border-light:  var(--theme-border-light,     #e5e5e5);
+      --border-dark:   var(--theme-border-dark,      #cccccc);
+      --brand:         var(--theme-primary-brand,    #343ced);
+      --highlight:     var(--theme-primary-highlight,#1b1b1b);
+      --hover:         var(--theme-primary-hover,    #404040);
+      --selected:      var(--theme-selected,         #e8e8e8);
+      --text:          var(--theme-text-primary,     #1b1b1b);
+      --text-muted:    var(--theme-text-secondary,   #727272);
+      --text-highlight:var(--theme-text-highlight,   #fff8e5);
+
+      --accent-info:        #e8efff;
+      --accent-info-text:   #1b1b1b;
+      --accent-warn:        #fff1db;
+      --accent-warn-text:   #1b1b1b;
+      --accent-success:     #e9f7ef;
+      --accent-success-text:#1b1b1b;
+      --accent-pivot:       #f7e7f2;
+      --accent-pivot-text:  #1b1b1b;
+      --accent-neutral:     #f5f2ea;
+      --accent-neutral-text:#1b1b1b;
+
+      --shadow:  0 6px 28px color-mix(in srgb, var(--highlight) 8%, transparent);
+      --radius:  18px;
+      --radius-lg: 22px;
+    }
+
+    html[data-theme='dark'] {
+      --bg:           #111111;
+      --bg-light:     #1a1a1a;
+      --bg-mid:       #222222;
+      --border-light: #2a2a2a;
+      --border-dark:  #333333;
+      --selected:     #2a2a2a;
+      --text:         #f0f0f0;
+      --text-muted:   #888888;
+      --text-highlight:#3a3416;
+      --accent-info:        #1d2748;
+      --accent-info-text:   #edf1ff;
+      --accent-warn:        #46331a;
+      --accent-warn-text:   #fff2db;
+      --accent-success:     #183927;
+      --accent-success-text:#def8e7;
+      --accent-pivot:       #422138;
+      --accent-pivot-text:  #ffe5f7;
+      --accent-neutral:     #302c27;
+      --accent-neutral-text:#f4efe7;
+      --shadow: 0 6px 28px color-mix(in srgb, #000 30%, transparent);
+    }
+
+    /* ============================================================
+       RESET + BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+    body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    /* ============================================================
+       NAV
+    ============================================================ */
+    .app-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      min-height: 52px;
+    }
+    .nav-brand {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-right: 20px;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+    .nav-tabs { display: flex; gap: 0; flex: 1; }
+    .nav-tab {
+      padding: 14px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--brand); border-bottom-color: var(--brand); }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .theme-btn {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-light);
+      cursor: pointer;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    /* ============================================================
+       LAYOUT
+    ============================================================ */
+    .app-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+
+    /* ============================================================
+       TYPOGRAPHY HELPERS
+    ============================================================ */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--selected);
+      color: var(--text-muted);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.78;
+      font-weight: 700;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .badge-high    { background: var(--accent-success); color: var(--accent-success-text); }
+    .badge-medium  { background: var(--accent-warn);    color: var(--accent-warn-text); }
+    .badge-low     { background: var(--accent-neutral); color: var(--accent-neutral-text); }
+    .badge-none    { background: var(--selected);       color: var(--text-muted); }
+    .badge-pivot   { background: var(--accent-pivot);   color: var(--accent-pivot-text); }
+    .badge-info    { background: var(--accent-info);    color: var(--accent-info-text); }
+
+    /* ============================================================
+       BUTTONS
+    ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 11px 20px;
+      border-radius: var(--radius);
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+      font-family: inherit;
+      text-decoration: none;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-ghost   { background: var(--bg-light); color: var(--text); border: 1.5px solid var(--border-light); }
+    .btn-sm      { padding: 8px 14px; font-size: 12px; }
+
+    /* ============================================================
+       WIZARD
+    ============================================================ */
+    .wizard-wrap { max-width: 640px; margin: 0 auto; }
+    .wizard-header { margin-bottom: 28px; }
+    .wizard-header h1 {
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 10px 0 6px;
+    }
+    .wizard-header p { color: var(--text-muted); font-size: 14px; margin: 0; }
+
+    .progress-wrap { margin-bottom: 30px; }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--border-light);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--brand);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .step-question {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .step-hint {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .option-grid { display: grid; gap: 10px; }
+    .option-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border-light);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      line-height: 1.3;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .option-text { flex: 1; min-width: 0; }
+    .option-thumb {
+      width: 130px;
+      height: 78px;
+      object-fit: cover;
+      object-position: top left;
+      border-radius: 4px;
+      flex-shrink: 0;
+      opacity: 0.72;
+      pointer-events: none;
+      transition: opacity 0.15s;
+      border: 1px solid var(--border-light);
+    }
+    .option-btn:hover .option-thumb,
+    .option-btn.selected .option-thumb { opacity: 1; border-color: transparent; }
+    .option-btn:hover,
+    .option-btn.selected {
+      border-color: var(--brand);
+      background: var(--accent-info);
+      color: var(--accent-info-text);
+    }
+    .option-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+    .option-btn.selected .option-sub { color: var(--accent-info-text); opacity: 0.7; }
+    /* 2-column image card grid for Q3 */
+    .option-grid-2col { grid-template-columns: repeat(2, 1fr); }
+    .option-btn-card {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0;
+      gap: 0;
+      overflow: hidden;
+    }
+    .option-btn-card .option-thumb {
+      width: 100%;
+      height: 150px;
+      border-radius: 0;
+      border: none;
+      border-bottom: 1px solid var(--border-light);
+      flex-shrink: 0;
+    }
+    .option-btn-card:hover .option-thumb,
+    .option-btn-card.selected .option-thumb { opacity: 1; border-color: transparent; }
+    .option-btn-card .option-text { padding: 12px 14px; }
+    .solution-img {
+      width: 100%;
+      border-radius: var(--radius);
+      margin-top: 16px;
+      border: 1px solid var(--border-light);
+      display: block;
+    }
+    /* Thumbnail zoom overlay */
+    .thumb-wrap {
+      position: relative;
+      overflow: hidden;
+      line-height: 0;
+    }
+    .thumb-zoom {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.55);
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .thumb-wrap:hover .thumb-zoom,
+    .option-btn:hover .thumb-zoom,
+    .option-btn.selected .thumb-zoom { opacity: 1; }
+    /* Solution image zoom wrapper */
+    .solution-wrap { position: relative; margin-top: 16px; line-height: 0; }
+    .solution-wrap .solution-img { margin-top: 0; }
+    .solution-wrap .thumb-zoom { top: 8px; right: 8px; width: 30px; height: 30px; opacity: 0.55; }
+    .solution-wrap:hover .thumb-zoom { opacity: 1; }
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+    .lightbox-inner {
+      position: relative;
+      max-width: 92vw;
+      max-height: 92vh;
+    }
+    .lightbox-inner img {
+      max-width: 92vw;
+      max-height: 92vh;
+      border-radius: var(--radius);
+      display: block;
+      box-shadow: 0 12px 48px rgba(0,0,0,0.6);
+      cursor: default;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: -13px;
+      right: -13px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1.5px solid var(--border-light);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border-light);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 90px;
+      transition: border-color 0.15s;
+      line-height: 1.5;
+    }
+    .text-input:focus { outline: none; border-color: var(--brand); }
+
+    .wizard-nav {
+      display: flex;
+      gap: 10px;
+      margin-top: 22px;
+      align-items: center;
+    }
+
+    /* ============================================================
+       RECOMMENDATION
+    ============================================================ */
+    .rec-wrap { display: grid; gap: 16px; }
+
+    .pivot-banner {
+      background: var(--accent-pivot);
+      color: var(--accent-pivot-text);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      border: 1px solid color-mix(in srgb, var(--accent-pivot-text) 12%, transparent);
+    }
+    .pivot-icon { font-size: 26px; line-height: 1; flex-shrink: 0; margin-top: 2px; }
+    .pivot-banner h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+    .pivot-banner p  { margin: 0; font-size: 13px; opacity: 0.9; }
+
+    .rec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .rec-card {
+      background: var(--bg-light);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+    .rec-card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .diagnosis-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      line-height: 1.2;
+    }
+    .causes-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-muted);
+      font-size: 13px;
+      display: grid;
+      gap: 7px;
+    }
+    .actions-card { grid-column: 1 / -1; }
+    .action-list {
+      display: grid;
+      gap: 9px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .action-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 13px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      font-size: 14px;
+    }
+    .action-num {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--brand);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fallback-card {
+      background: var(--accent-warn);
+      color: var(--accent-warn-text);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+    }
+    .fallback-card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+    .fallback-card p  { margin: 0 0 10px; font-size: 14px; }
+    .fallback-card ul { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 6px; }
+
+    .rec-actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* ============================================================
+       TEMPLATES
+    ============================================================ */
+    .templates-section h2 { font-size: 18px; font-weight: 700; margin: 0 0 14px; }
+    .template-cards { display: grid; gap: 12px; }
+    .template-card {
+      background: var(--bg-light);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .template-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border-light);
+      gap: 12px;
+    }
+    .template-type { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .template-title-text { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .template-body {
+      padding: 16px 18px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text);
+      white-space: pre-wrap;
+      font-family: inherit;
+    }
+    .tvar {
+      background: var(--text-highlight);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-weight: 600;
+      font-style: normal;
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-light);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      font-family: inherit;
+    }
+    .copy-btn:hover { background: var(--accent-success); border-color: var(--accent-success); color: var(--accent-success-text); }
+    .copy-btn.copied { background: var(--accent-success); border-color: var(--accent-success); color: var(--accent-success-text); }
+
+    /* ============================================================
+       INCIDENT LOG
+    ============================================================ */
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 16px;
+    }
+    .log-header h2 { margin: 0; font-size: 22px; font-weight: 700; }
+    .log-empty { text-align: center; padding: 64px 20px; color: var(--text-muted); }
+    .log-empty p { font-size: 15px; margin: 0 0 16px; }
+    .log-list { display: grid; gap: 8px; }
+    .log-item {
+      background: var(--bg-light);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      user-select: none;
+    }
+    .log-item:hover  { border-color: var(--brand); }
+    .log-item.open   { border-color: var(--brand); }
+    .log-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .log-title  { font-size: 14px; font-weight: 700; flex: 1; min-width: 120px; }
+    .log-time   { font-size: 11px; color: var(--text-muted); }
+    .log-detail {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      display: grid;
+      gap: 10px;
+    }
+    .log-meta { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    .outcome-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .outcome-label { font-size: 13px; font-weight: 600; }
+    .outcome-select {
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-light);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .outcome-select:focus { outline: none; border-color: var(--brand); }
+    .notes-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-light);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 56px;
+    }
+    .notes-input:focus { outline: none; border-color: var(--brand); }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 640px) {
+      .rec-grid { grid-template-columns: 1fr; }
+      .actions-card { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAV
+============================================================ -->
+<nav class="app-nav">
+  <span class="nav-brand">Instructor Triage</span>
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-triage" onclick="switchTab('triage')">Triage</button>
+    <button class="nav-tab" id="tab-log" onclick="switchTab('log')">Incident Log</button>
+  </div>
+  <div class="nav-right">
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle dark mode">◐</button>
+  </div>
+</nav>
+
+<div class="app-body">
+  <div id="app-root"></div>
+</div>
+
+<script>
+/* ================================================================
+   RULES DATA
+   Each rule has: id, title, causes[], actions[], pivot (bool),
+   templates[], and a score(answers) method.
+================================================================ */
+const RULES = [
+  {
+    id: 'registration_missing',
+    title: 'Registration not completed before sign-in',
+    causes: [
+      'Attendee tried to sign in or reset password before completing the Register flow',
+      'Auth0 has no record for this user because the account was never created yet',
+      'Password reset failure here is not an auth defect — the account simply does not exist',
+    ],
+    actions: [
+      'Stop all password reset troubleshooting immediately',
+      'Direct the attendee to click Register (not Sign in) on the event page and complete that flow fully',
+      'Once registration confirms success, retry sign-in from scratch with the registered credentials',
+    ],
+    pivot: false,
+    templates: ['registration_missing_learner'],
+    score(a) {
+      let s = 0;
+      if (a.stage === 'auth')            s += 3;
+      if (a.registeredFirst === 'no')    s += 6;
+      if (a.scope === 'single')          s += 1;
+      // Penalise if already confirmed registered
+      if (a.registeredFirst === 'yes')   s -= 4;
+      return s;
+    },
+  },
+
+  {
+    id: 'wrong_link',
+    title: 'Wrong or unverified event link',
+    causes: [
+      'Attendee is using a saved bookmark, a test link, or a URL shared from a previous session',
+      'Wrong-link symptoms can look like claim failure, a missing environment, or an auth loop',
+      'A live and test event sometimes coexist with similar names — attendees land on the wrong one',
+    ],
+    actions: [
+      'Paste the exact production event link into chat right now — do not paraphrase or shorten it',
+      'If a test event also exists, explicitly call it out so the room knows which one not to use',
+      'Have the attendee close all other tabs and open only the new link you just sent',
+    ],
+    pivot: false,
+    templates: ['wrong_link_learner', 'wrong_link_room'],
+    score(a) {
+      let s = 0;
+      if (['claim', 'auth', 'other'].includes(a.stage)) s += 2;
+      if (a.scope === 'all')   s += 2;
+      if (a.scope === 'group') s += 1;
+      const err = (a.errorText || '').toLowerCase();
+      if (err.includes('not found') || err.includes('404') ||
+          err.includes('wrong') || err.includes('invalid') ||
+          err.includes('no event') || err.includes('expired')) s += 4;
+      return s;
+    },
+  },
+
+  {
+    id: 'pool_capacity',
+    title: 'Account pool capacity or readiness issue',
+    causes: [
+      'The event pool does not have enough ready accounts for current attendance',
+      'Account provisioning is still running — accounts exist but are not yet in a ready state',
+      'A surge of attendees claiming simultaneously can deplete a pool temporarily',
+    ],
+    actions: [
+      'Check event capacity in the DataOps admin view: confirm how many accounts are ready vs still preparing',
+      'Add accounts to the pool or trigger re-provisioning if needed',
+      'Ask attendees to stay on the page and retry claiming in 2–3 minutes — do not have them navigate away',
+    ],
+    pivot: false,
+    templates: ['pool_capacity_room', 'support_escalation'],
+    score(a) {
+      let s = 0;
+      if (a.stage === 'claim') s += 3;
+      if (a.scope === 'all' || a.scope === 'group') s += 2;
+      const err = (a.errorText || '').toLowerCase();
+      if (err.includes('no accounts') || err.includes('not available') ||
+          err.includes('capacity') || err.includes('preparing') ||
+          err.includes('currently available') || err.includes('no account')) s += 5;
+      return s;
+    },
+  },
+
+  {
+    id: 'stale_browser',
+    title: 'Stale browser state or session bleed',
+    causes: [
+      'Browser is holding a stale session cookie or cached auth token from a previous event',
+      'Cross-account session bleed — a previous Snowflake login is interfering with the current one',
+      'Local browser state is preventing a clean authentication flow',
+    ],
+    actions: [
+      'Have the attendee open the event page settings (cog icon) and choose Reset state, then refresh',
+      'If that does not help, open a new Incognito / Private window and retry from the event link',
+      'If Incognito resolves it, the root cause was session state — they can continue in that window or clear cookies in their normal browser',
+    ],
+    pivot: false,
+    templates: ['stale_browser_learner'],
+    img: 'assets/solutions/reset_state.png',
+    score(a) {
+      let s = 0;
+      if (a.stage === 'claim' || a.stage === 'auth') s += 2;
+      if (a.scope === 'single') s += 3;
+      if (a.registeredFirst === 'yes')         s += 1;
+      if (a.incognitoResult === 'not_tried')   s += 3;
+      if (a.incognitoResult === 'helped')      s += 5;
+      // Stale browser is rarely event-wide
+      if (a.scope === 'all')   s -= 6;
+      if (a.scope === 'group') s -= 2;
+      return s;
+    },
+  },
+
+  {
+    id: 'broken_instructions',
+    title: 'Broken or wrong lab instructions path',
+    causes: [
+      'The Lab Instructions button points to a placeholder, the wrong guide, or a dead link',
+      'Instructions were not intended to live inside DataOps — the event was configured incorrectly',
+      'The content path was never updated from a template or a previous course',
+    ],
+    actions: [
+      'Immediately share the correct guide link in chat — do not wait for the button to be fixed',
+      'Determine whether instructions should live inside DataOps, in an external Quickstart, in GitHub, or in Snowsight — redirect attendees to the right source',
+      'If the button cannot be fixed during class, continue with the direct link and follow up with the event owner afterward',
+    ],
+    pivot: false,
+    templates: ['broken_instructions_room'],
+    score(a) {
+      let s = 0;
+      if (a.stage === 'instructions')       s += 5;
+      if (a.instructionsLoading === 'no')   s += 6;
+      return s;
+    },
+  },
+
+  {
+    id: 'lab_env_issue',
+    title: 'Post-login lab environment issue',
+    causes: [
+      'Attendee successfully claimed and signed in, but the lab content inside Snowflake is not working',
+      'This is a lab environment or content problem, not a registration or browser issue',
+      'Quick in-class recovery is unlikely — a fix typically requires backend changes or an account rebuild',
+    ],
+    actions: [
+      'Do not treat this as a registration or session issue — the attendee is already past both of those',
+      'Assess scope: if one account is broken, re-run or reassign it while the learner stays on standby',
+      'If the issue affects many accounts after login, move to demo mode or pivot to backup — do not hold the room',
+    ],
+    pivot: true,
+    templates: ['lab_issue_learner', 'demo_mode_pivot'],
+    score(a) {
+      let s = 0;
+      if (a.stage === 'lab') s += 8;
+      return s;
+    },
+  },
+
+  {
+    id: 'backup_event_pivot',
+    title: 'Pivot to backup event',
+    causes: [
+      'The current event is broadly blocked and the fix requires backend work that cannot happen mid-class',
+      'A known-good backup event is available and the class cannot continue waiting',
+    ],
+    actions: [
+      'Announce the pivot immediately — do not attempt more debugging',
+      'Post the backup event link in chat and ask everyone to claim a new account there',
+      'Briefly acknowledge what happened and confirm the main event will be investigated after class',
+    ],
+    pivot: true,
+    templates: ['backup_event_pivot'],
+    score(a) {
+      let s = 0;
+      if (a.scope === 'all') s += 3;
+      if (a.incognitoResult === 'still_broken') s += 2;
+      if (a.stage !== 'lab' && a.stage !== 'instructions') s += 1;
+      return s;
+    },
+  },
+
+  {
+    id: 'demo_mode_pivot',
+    title: 'Continue in instructor-led demo mode',
+    causes: [
+      'The lab environment issue is inside Snowflake after login and cannot be resolved quickly',
+      'No backup event is available or the issue is with the lab content itself',
+      'The class cannot hold position any longer without losing momentum',
+    ],
+    actions: [
+      'Announce you will continue as a guided demo on your screen for this section',
+      'Ask affected attendees to follow along visually — keep healthy learners moving forward',
+      'Capture blocked attendees\' emails in chat and arrange a follow-up hands-on window after class',
+    ],
+    pivot: true,
+    templates: ['demo_mode_pivot'],
+    score(a) {
+      let s = 0;
+      if (a.stage === 'lab' || a.stage === 'instructions') s += 2;
+      if (a.scope === 'all' || a.scope === 'group') s += 2;
+      if (a.incognitoResult === 'still_broken') s += 1;
+      return s;
+    },
+  },
+];
+
+/* ================================================================
+   TEMPLATES DATA
+================================================================ */
+const TEMPLATES = {
+  wrong_link_learner: {
+    id: 'wrong_link_learner',
+    type: 'Learner message',
+    title: 'Wrong link — individual redirect',
+    body: `Hi {{attendee_name}} — let me send you the correct link for today's session.
+
+Please close any other tabs you have open for this course and open only this one:
+
+{{event_link}}
+
+If you see a different version of the event from a bookmark or previous session, please ignore it. The link above is the one to use today.`,
+    vars: ['attendee_name', 'event_link'],
+  },
+
+  wrong_link_room: {
+    id: 'wrong_link_room',
+    type: 'Room announcement',
+    title: 'Wrong link — room-wide correction',
+    body: `Hi everyone — please make sure you are using only this link to access today's lab:
+
+{{event_link}}
+
+If you saved a link from a previous session or have a bookmark, please replace it with the one above. If you see a test version of the event, close it and use only the link I just shared.`,
+    vars: ['event_link'],
+  },
+
+  registration_missing_learner: {
+    id: 'registration_missing_learner',
+    type: 'Learner message',
+    title: 'Registration missing — redirect to Register first',
+    body: `Hi {{attendee_name}} — before we can sign you in, you need to complete the registration step first.
+
+On the event page, please click the Register button (not Sign in) and complete that flow. Once registration confirms it is done, come back and try Sign in again.
+
+If you do not see a Register button or have any trouble, let me know and I will share the direct link.`,
+    vars: ['attendee_name'],
+  },
+
+  pool_capacity_room: {
+    id: 'pool_capacity_room',
+    type: 'Room announcement',
+    title: 'Account pool capacity — room delay',
+    body: `Hi everyone — we have a short delay while additional accounts finish preparing for today's event.
+
+Please stay on the event page and try claiming your account again in 2–3 minutes. You do not need to refresh — just click Claim again when it becomes available.
+
+We are working on this now and will update you shortly. Thank you for your patience.
+
+Event link: {{event_link}}`,
+    vars: ['event_link'],
+  },
+
+  support_escalation: {
+    id: 'support_escalation',
+    type: 'Support escalation',
+    title: 'Escalation to DataOps support',
+    body: `Hi team — escalating a live issue during {{event_name}}.
+
+Attendee: {{attendee_email}}
+Event link: {{event_link}}
+Issue stage: {{issue_stage}}
+Error text: {{exact_error_text}}
+Number of affected attendees: {{affected_count}}
+
+Steps already taken:
+- Verified event link
+- Verified registration status
+- Attempted incognito / reset state
+
+Please advise as soon as possible — class is currently in session.`,
+    vars: ['event_name', 'attendee_email', 'event_link', 'issue_stage', 'exact_error_text', 'affected_count'],
+  },
+
+  stale_browser_learner: {
+    id: 'stale_browser_learner',
+    type: 'Learner message',
+    title: 'Stale session — reset state steps',
+    body: `Hi {{attendee_name}} — this looks like a stale browser session. Here are the steps to clear it:
+
+1. On the event page, click the settings or cog icon and choose Reset state
+2. After the page reloads, try signing in again from the event link
+3. If that does not work, open a new Incognito window (Cmd+Shift+N on Mac, Ctrl+Shift+N on Windows) and paste in the event link:
+   {{event_link}}
+
+Let me know if the incognito window resolves it.`,
+    vars: ['attendee_name', 'event_link'],
+  },
+
+  broken_instructions_room: {
+    id: 'broken_instructions_room',
+    type: 'Room announcement',
+    title: 'Broken instructions button — use this link instead',
+    body: `Hi everyone — the Lab Instructions button in the event interface is pointing to the wrong location. Please ignore it for now.
+
+Use this link for today's lab instructions instead:
+
+{{replacement_guide_link}}
+
+This is the correct and complete guide for today's session. If you have already started following the instructions inside the event, please switch to the link above.`,
+    vars: ['replacement_guide_link'],
+  },
+
+  lab_issue_learner: {
+    id: 'lab_issue_learner',
+    type: 'Learner message',
+    title: 'Post-login lab issue — standby message',
+    body: `Hi {{attendee_name}} — I can see you are running into an issue inside the lab environment after signing in. This is not a registration or browser issue.
+
+Please follow along with me on the main screen for now while I investigate. I will get you access to a working environment as soon as I can and make sure you do not miss any hands-on steps.
+
+Can you drop your email address in chat so I can follow up with you directly if needed?`,
+    vars: ['attendee_name'],
+  },
+
+  backup_event_pivot: {
+    id: 'backup_event_pivot',
+    type: 'Pivot — backup event',
+    title: 'Backup event redirect',
+    body: `Hi everyone — we are moving the class to a backup environment now.
+
+Please use this link instead of the original one:
+
+{{backup_event_link}}
+
+Open the link, claim your account, and sign in as usual. The content and labs are identical. Once you are in, let me know in chat and we will pick up right where we left off.
+
+The original event will be investigated after class. Thank you for bearing with us.`,
+    vars: ['backup_event_link'],
+  },
+
+  demo_mode_pivot: {
+    id: 'demo_mode_pivot',
+    type: 'Pivot — demo mode',
+    title: 'Switching to instructor-led demo',
+    body: `Hi everyone — we are going to continue this section as an instructor-led walkthrough on the main screen.
+
+If you have a working environment, you are welcome to follow along and try each step yourself. If you are blocked, please follow along visually — you will still see every step and outcome.
+
+I will share a recording or arrange follow-up access for anyone who wants to repeat this section hands-on. If you are affected, please drop your email in chat and I will reach out after class.`,
+    vars: [],
+  },
+};
+
+/* ================================================================
+   WIZARD QUESTIONS
+================================================================ */
+const QUESTIONS = [
+  {
+    key: 'scope',
+    label: 'Step 1 of 6',
+    question: 'How many attendees are affected?',
+    hint: 'Include anyone who is visibly stuck or has messaged you about a problem.',
+    type: 'options',
+    options: [
+      { value: 'single', label: 'Just one',           sub: 'One attendee is blocked' },
+      { value: 'group',  label: 'A few — 2 to 5',     sub: 'A small group' },
+      { value: 'all',    label: 'Many or most of the room', sub: 'Event-wide or large-scale' },
+    ],
+  },
+  {
+    key: 'stage',
+    label: 'Step 2 of 6',
+    question: 'Where in the flow are they stuck?',
+    hint: 'Pick the step where the issue is happening.',
+    type: 'options',
+    options: [
+      { value: 'claim',        label: 'Claim page',              sub: 'Trying to claim an account' },
+      { value: 'auth',         label: 'Sign-in or auth',         sub: 'Login loop, auth error, or password reset failure' },
+      { value: 'lab',          label: 'Inside the lab',          sub: 'Already signed in but stuck in Snowflake or the app' },
+      { value: 'instructions', label: 'Lab instructions',        sub: 'Instructions button is broken or missing' },
+      { value: 'other',        label: 'Other / not sure',        sub: '' },
+    ],
+  },
+  {
+    key: 'errorText',
+    label: 'Step 3 of 6',
+    question: 'What error or symptom are they seeing?',
+    hint: 'Select the closest match, or choose "Something else" to type the exact text.',
+    type: 'options_with_text',
+    options: [
+      { value: 'no_accounts',  label: 'No accounts currently available',                sub: 'Pool capacity or readiness issue',          img: 'assets/issues/no_accounts_available.png' },
+      { value: 'auth0_error',  label: 'User is not assigned to the client application', sub: 'Auth0 error — escalation usually needed',   img: 'assets/issues/auth0_issue.png' },
+      { value: 'slow_fetch',   label: 'Fetching resources took longer than expected',   sub: 'Timeout or slow provisioning',               img: 'assets/issues/fetching_took_longer.jpg' },
+      { value: 'signin_loop',  label: 'Password reset not working or sign-in loop',     sub: 'Auth or session state issue' },
+      { value: 'bad_instruct', label: 'Lab instructions not loading or wrong content',  sub: 'Instructions button issue',                 img: 'assets/issues/instructions_not_found.png' },
+      { value: 'wrong_env',    label: 'Wrong environment or event not found',           sub: 'Link or event config issue' },
+      { value: '__other__',    label: 'Something else',                                sub: 'Describe the exact error or symptom' },
+    ],
+  },
+  {
+    key: 'registeredFirst',
+    label: 'Step 4 of 6',
+    question: 'Did the attendee complete Registration before trying Sign-in?',
+    hint: 'Registration must be done first. If skipped, it is almost always the root cause of sign-in issues.',
+    type: 'options',
+    options: [
+      { value: 'yes',    label: 'Yes — registered first',         sub: '' },
+      { value: 'no',     label: 'No — went straight to Sign-in',  sub: '' },
+      { value: 'unsure', label: 'Not sure',                       sub: '' },
+    ],
+  },
+  {
+    key: 'incognitoResult',
+    label: 'Step 5 of 6',
+    question: 'Have you tried Incognito mode or Reset state?',
+    hint: 'Use the cog/settings icon on the event page and choose Reset state. Or open a fresh Incognito window.',
+    type: 'options',
+    options: [
+      { value: 'helped',       label: 'Yes — it helped',     sub: 'Incognito or reset resolved the issue' },
+      { value: 'still_broken', label: 'Yes — still broken',  sub: 'Tried but problem persists' },
+      { value: 'not_tried',    label: 'Not yet',             sub: '' },
+    ],
+  },
+  {
+    key: 'instructionsLoading',
+    label: 'Step 6 of 6',
+    question: 'Are the lab instructions loading correctly?',
+    hint: 'Does the Lab Instructions button open a working guide?',
+    type: 'options',
+    options: [
+      { value: 'yes', label: 'Yes — instructions load fine',     sub: '' },
+      { value: 'no',  label: 'No — broken or placeholder',       sub: 'Button errors, blank page, or wrong content' },
+      { value: 'na',  label: 'N/A — not part of this issue',     sub: '' },
+    ],
+  },
+];
+
+/* ================================================================
+   APP STATE
+================================================================ */
+const state = {
+  view: 'triage',          // 'triage' | 'log'
+  phase: 'wizard',         // 'wizard' | 'recommendation'
+  step: 0,
+  answers: {},
+  result: null,
+  expandedLog: null,
+};
+
+/* ================================================================
+   RULE ENGINE
+================================================================ */
+function evaluateRules(answers) {
+  const scored = RULES.map(r => ({ rule: r, score: r.score(answers) }));
+  scored.sort((a, b) => b.score - a.score);
+  const best = scored[0];
+
+  if (!best || best.score <= 0) {
+    return { match: null, fallback: true, confidence: 'none', pivot: false, templates: [] };
+  }
+
+  const confidence = best.score >= 7 ? 'high' : best.score >= 4 ? 'medium' : 'low';
+  const pivot = shouldPivot(answers, best.rule);
+  const templates = (best.rule.templates || []).map(id => TEMPLATES[id]).filter(Boolean);
+
+  return { match: best.rule, confidence, pivot, templates, fallback: false };
+}
+
+function shouldPivot(answers, rule) {
+  return rule.pivot === true
+    || answers.scope === 'all'
+    || (answers.scope === 'group' && answers.incognitoResult === 'still_broken')
+    || rule.id === 'backup_event_pivot'
+    || rule.id === 'demo_mode_pivot';
+}
+
+/* ================================================================
+   INCIDENT LOG
+================================================================ */
+function loadLog() {
+  try { return JSON.parse(localStorage.getItem('dol_incident_log') || '[]'); }
+  catch (e) { return []; }
+}
+
+function saveLog(log) {
+  try { localStorage.setItem('dol_incident_log', JSON.stringify(log)); } catch (e) {}
+}
+
+function saveIncident(answers, result) {
+  const log = loadLog();
+  log.unshift({
+    id: Date.now(),
+    ts: new Date().toISOString(),
+    code:       result.match ? result.match.id    : 'unmatched',
+    title:      result.match ? result.match.title : 'No match — manual escalation',
+    confidence: result.confidence,
+    pivoted:    result.pivot,
+    scope:      answers.scope,
+    stage:      answers.stage,
+    errorText:  answers.errorText || '',
+    outcome:    '',
+    notes:      '',
+  });
+  if (log.length > 100) log.pop();
+  saveLog(log);
+}
+
+function updateLogEntry(id, field, value) {
+  const log = loadLog();
+  const e = log.find(x => x.id === id);
+  if (e) { e[field] = value; saveLog(log); }
+}
+
+function clearLog() {
+  if (confirm('Clear all incident log entries?')) {
+    localStorage.removeItem('dol_incident_log');
+    renderView();
+  }
+}
+
+/* ================================================================
+   TEMPLATE RENDERING
+================================================================ */
+function buildContext(answers) {
+  return {
+    attendee_name:        '[attendee name]',
+    attendee_email:       '[attendee email]',
+    event_name:           '[event name]',
+    event_link:           '[event link]',
+    backup_event_link:    '[backup event link]',
+    replacement_guide_link: '[guide link]',
+    issue_stage:          answers.stage || '[stage]',
+    exact_error_text:     answers.errorText || '[error text]',
+    affected_count:       ({ single: '1', group: '2–5', all: 'many' })[answers.scope] || '[count]',
+    support_channel:      '#snowflake-dataops-hol-program',
+  };
+}
+
+// Returns HTML with highlighted variable placeholders
+function fillTemplateHTML(body, answers) {
+  const ctx = buildContext(answers);
+  return escapeHtml(body).replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    const val = ctx[key] || `[${key}]`;
+    return `<em class="tvar">${escapeHtml(val)}</em>`;
+  });
+}
+
+// Returns plain text for clipboard
+function fillTemplatePlain(tmpl, answers) {
+  const ctx = buildContext(answers);
+  return tmpl.body.replace(/\{\{(\w+)\}\}/g, (_, key) => ctx[key] || `[${key}]`);
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function copyTemplate(id) {
+  const tmpl = TEMPLATES[id];
+  if (!tmpl) return;
+  const text = fillTemplatePlain(tmpl, state.answers);
+  const btn = document.querySelector(`[data-copy="${id}"]`);
+
+  const markCopied = () => {
+    if (!btn) return;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+  } else {
+    fallbackCopy(text, markCopied);
+  }
+}
+
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); cb(); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+/* ================================================================
+   VIEW: WIZARD
+================================================================ */
+function renderWizardStep() {
+  const q = QUESTIONS[state.step];
+  const pct = (state.step / QUESTIONS.length) * 100;
+
+  let inputHtml = '';
+  if (q.type === 'options') {
+    inputHtml = `<div class="option-grid">` +
+      q.options.map(o => {
+        const sel = state.answers[q.key] === o.value ? ' selected' : '';
+        const last = state.step === QUESTIONS.length - 1;
+        const onclick = last
+          ? `onclick="selectOptionFinal('${o.value}')"`
+          : `onclick="selectOption('${o.value}')"`;
+        return `<button class="option-btn${sel}" ${onclick}>
+          ${escapeHtml(o.label)}
+          ${o.sub ? `<span class="option-sub">${escapeHtml(o.sub)}</span>` : ''}
+        </button>`;
+      }).join('') +
+    `</div>`;
+  } else if (q.type === 'options_with_text') {
+    const curVal = state.answers[q.key];
+    const matchedOpt = q.options.find(o => o.value !== '__other__' && o.label === curVal);
+    const showTextarea = curVal === '__other__' || (curVal != null && curVal !== '' && !matchedOpt);
+    const prefilledText = showTextarea && curVal !== '__other__' ? curVal : '';
+    inputHtml = `<div class="option-grid option-grid-2col">` +
+      q.options.map((o, i) => {
+        let sel = '';
+        if (o.value === '__other__' && showTextarea) sel = ' selected';
+        else if (matchedOpt && o.label === curVal) sel = ' selected';
+        const cardClass = o.img ? ' option-btn-card' : '';
+        const spanStyle = o.value === '__other__' ? ' style="grid-column:1/-1"' : '';
+        return `<button class="option-btn${sel}${cardClass}" onclick="selectErrorOption(${i})"${spanStyle}>
+          ${o.img ? `<div class="thumb-wrap"><img class="option-thumb" src="${o.img}" alt="" loading="lazy"><div class="thumb-zoom" role="button" tabindex="0" onclick="event.stopPropagation();openLightbox('${o.img}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.stopPropagation();openLightbox('${o.img}')}" aria-label="View full image"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></div></div>` : ''}
+          <div class="option-text">
+            ${escapeHtml(o.label)}
+            ${o.sub ? `<span class="option-sub">${escapeHtml(o.sub)}</span>` : ''}
+          </div>
+        </button>`;
+      }).join('') +
+    `</div>`;
+    if (showTextarea) {
+      inputHtml += `
+        <div style="margin-top:12px;">
+          <div class="step-label" style="margin-bottom:6px;">Exact error text (optional):</div>
+          <textarea id="text-answer" class="text-input"
+            placeholder="Paste the exact message if you have it..."
+            rows="3">${escapeHtml(prefilledText)}</textarea>
+        </div>`;
+    }
+  } else {
+    inputHtml = `<textarea id="text-answer" class="text-input"
+      placeholder="${escapeHtml(q.placeholder)}"
+      rows="3">${escapeHtml(state.answers[q.key] || '')}</textarea>`;
+  }
+
+  const backBtn = state.step > 0
+    ? `<button class="btn btn-ghost" onclick="wizardBack()">Back</button>`
+    : '';
+
+  const isLastStep = state.step === QUESTIONS.length - 1;
+  let nextBtn = '';
+  if (q.type === 'text') {
+    nextBtn = `<button class="btn btn-primary" onclick="wizardNextText()">
+      ${isLastStep ? 'Get recommendation' : 'Next'}
+    </button>`;
+  } else if (q.type === 'options_with_text') {
+    const curVal = state.answers[q.key];
+    const matchedOpt = q.options.find(o => o.value !== '__other__' && o.label === curVal);
+    const textareaActive = curVal === '__other__' || (curVal != null && curVal !== '' && !matchedOpt);
+    if (textareaActive) {
+      nextBtn = `<button class="btn btn-primary" onclick="wizardNextText()">Next</button>`;
+    }
+  } else {
+    if (state.answers[q.key] != null && isLastStep) {
+      nextBtn = `<button class="btn btn-primary" onclick="wizardNext()">Get recommendation</button>`;
+    }
+  }
+
+  return `
+    <div class="wizard-wrap">
+      <div class="wizard-header">
+        <div class="eyebrow">Instructor triage</div>
+        <h1>What is happening in the room?</h1>
+        <p>Answer 6 quick questions to get a diagnosis and next actions.</p>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span>${escapeHtml(q.label)}</span>
+          <span>${state.step + 1} / ${QUESTIONS.length}</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width:${pct}%"></div>
+        </div>
+      </div>
+      <div class="step-question">${escapeHtml(q.question)}</div>
+      ${q.hint ? `<div class="step-hint">${escapeHtml(q.hint)}</div>` : ''}
+      ${inputHtml}
+      <div class="wizard-nav">${backBtn}${nextBtn}</div>
+    </div>`;
+}
+
+function selectErrorOption(i) {
+  const q = QUESTIONS[state.step];
+  const opt = q.options[i];
+  if (opt.value === '__other__') {
+    state.answers[q.key] = '__other__'; // show textarea; don't advance
+    renderView();
+    return;
+  }
+  // Store the human-readable label so rule engine keyword matching works
+  state.answers[q.key] = opt.label;
+  state.step++;
+  renderView();
+}
+
+function selectOption(value) {
+  const q = QUESTIONS[state.step];
+  state.answers[q.key] = value;
+  state.step++;
+  renderView();
+}
+
+function selectOptionFinal(value) {
+  const q = QUESTIONS[state.step];
+  state.answers[q.key] = value;
+  runTriage();
+}
+
+function wizardNextText() {
+  const ta = document.getElementById('text-answer');
+  if (ta) state.answers[QUESTIONS[state.step].key] = ta.value.trim();
+  if (state.step === QUESTIONS.length - 1) {
+    runTriage();
+  } else {
+    state.step++;
+    renderView();
+  }
+}
+
+function wizardNext() {
+  if (state.step === QUESTIONS.length - 1) {
+    runTriage();
+  } else {
+    state.step++;
+    renderView();
+  }
+}
+
+function wizardBack() {
+  if (state.step > 0) { state.step--; renderView(); }
+}
+
+function runTriage() {
+  state.result = evaluateRules(state.answers);
+  state.phase  = 'recommendation';
+  saveIncident(state.answers, state.result);
+  renderView();
+}
+
+function startOver() {
+  state.phase   = 'wizard';
+  state.step    = 0;
+  state.answers = {};
+  state.result  = null;
+  renderView();
+}
+
+/* ================================================================
+   VIEW: RECOMMENDATION
+================================================================ */
+function renderRecommendation() {
+  const r = state.result;
+  if (!r || r.fallback) return renderFallback();
+
+  const m = r.match;
+  const confClass = { high: 'badge-high', medium: 'badge-medium', low: 'badge-low' }[r.confidence] || 'badge-none';
+
+  const pivotBanner = r.pivot ? `
+    <div class="pivot-banner">
+      <div class="pivot-icon">&#x26A0;</div>
+      <div>
+        <h3>Stop troubleshooting — pivot the class now</h3>
+        <p>Conditions indicate the room is broadly blocked. Spending more time debugging will cost more than switching approach. Choose a pivot path below.</p>
+      </div>
+    </div>` : '';
+
+  const causeItems = m.causes.map(c => `<li>${escapeHtml(c)}</li>`).join('');
+  const actionItems = m.actions.map((a, i) => `
+    <li class="action-item">
+      <div class="action-num">${i + 1}</div>
+      <div>${escapeHtml(a)}</div>
+    </li>`).join('');
+
+  const templateCards = r.templates.map(tmpl => buildTemplateCard(tmpl)).join('');
+
+  return `
+    <div class="rec-wrap">
+      ${pivotBanner}
+      <div class="rec-grid">
+        <div class="rec-card">
+          <div class="rec-card-label">Diagnosis</div>
+          <div class="diagnosis-title">${escapeHtml(m.title)}</div>
+          <span class="badge ${confClass}">${escapeHtml(r.confidence)} confidence</span>
+        </div>
+        <div class="rec-card">
+          <div class="rec-card-label">Likely causes</div>
+          <ul class="causes-list">${causeItems}</ul>
+        </div>
+        <div class="rec-card actions-card">
+          <div class="rec-card-label">Next actions</div>
+          <ul class="action-list">${actionItems}</ul>
+          ${m.img ? `<div class="solution-wrap"><img class="solution-img" src="${m.img}" alt="How-to screenshot" loading="lazy"><button class="thumb-zoom" onclick="openLightbox('${m.img}')" aria-label="View full image"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button></div>` : ''}
+        </div>
+      </div>
+      ${r.templates.length ? `
+        <div class="templates-section">
+          <h2>Message templates</h2>
+          <div class="template-cards">${templateCards}</div>
+        </div>` : ''}
+      <div class="rec-actions-row">
+        <button class="btn btn-ghost" onclick="startOver()">New triage</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchTab('log')">View log</button>
+      </div>
+    </div>`;
+}
+
+function renderFallback() {
+  const escalTmpl = TEMPLATES.support_escalation;
+  return `
+    <div class="rec-wrap">
+      <div class="fallback-card">
+        <h3>No matching diagnosis</h3>
+        <p>The answers did not match a known issue pattern. This may be an unusual issue or the symptom description needs more detail.</p>
+        <ul>
+          <li>Collect the attendee's email address and the exact error text if not already captured</li>
+          <li>Post to <strong>#snowflake-dataops-hol-program</strong> with: attendee email, event link, exact error, and steps already tried</li>
+          <li>While waiting for a response, consider switching to demo mode to keep the class moving</li>
+        </ul>
+      </div>
+      <div class="templates-section">
+        <h2>Use this to escalate</h2>
+        <div class="template-cards">${buildTemplateCard(escalTmpl)}</div>
+      </div>
+      <div class="rec-actions-row">
+        <button class="btn btn-primary" onclick="startOver()">New triage</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchTab('log')">View log</button>
+      </div>
+    </div>`;
+}
+
+function buildTemplateCard(tmpl) {
+  const bodyHtml = fillTemplateHTML(tmpl.body, state.answers);
+  return `
+    <div class="template-card">
+      <div class="template-header">
+        <div>
+          <div class="template-type">${escapeHtml(tmpl.type)}</div>
+          <div class="template-title-text">${escapeHtml(tmpl.title)}</div>
+        </div>
+        <button class="copy-btn" data-copy="${tmpl.id}" onclick="copyTemplate('${tmpl.id}')">Copy</button>
+      </div>
+      <div class="template-body">${bodyHtml}</div>
+    </div>`;
+}
+
+/* ================================================================
+   VIEW: INCIDENT LOG
+================================================================ */
+function renderLog() {
+  const log = loadLog();
+  const count = log.length;
+
+  const SCOPE_LABEL  = { single: '1 attendee', group: '2–5 attendees', all: 'Many / room-wide' };
+  const STAGE_LABEL  = { claim: 'Claim', auth: 'Auth/Sign-in', lab: 'Lab (post-login)', instructions: 'Instructions', other: 'Other' };
+
+  const items = log.map(e => {
+    const ts = new Date(e.ts);
+    const timeStr = ts.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      + ' ' + ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const open = state.expandedLog === e.id;
+
+    const confClass = { high: 'badge-high', medium: 'badge-medium', low: 'badge-low', none: 'badge-none' }[e.confidence] || 'badge-none';
+    const pivBadge  = e.pivoted ? `<span class="badge badge-pivot">Pivot</span>` : '';
+
+    const detail = open ? `
+      <div class="log-detail" onclick="event.stopPropagation()">
+        <div class="log-meta">
+          <strong>Scope:</strong> ${escapeHtml(SCOPE_LABEL[e.scope] || e.scope)}
+          &nbsp;&nbsp;<strong>Stage:</strong> ${escapeHtml(STAGE_LABEL[e.stage] || e.stage)}
+          ${e.errorText ? `<br><strong>Error text:</strong> ${escapeHtml(e.errorText)}` : ''}
+        </div>
+        <div class="outcome-row">
+          <span class="outcome-label">Outcome:</span>
+          <select class="outcome-select" onchange="updateLogEntry(${e.id}, 'outcome', this.value)">
+            <option value=""          ${!e.outcome                  ? 'selected':''}>— not recorded —</option>
+            <option value="resolved"  ${e.outcome==='resolved'       ? 'selected':''}>Resolved</option>
+            <option value="escalated" ${e.outcome==='escalated'      ? 'selected':''}>Escalated to support</option>
+            <option value="workaround"${e.outcome==='workaround'     ? 'selected':''}>Workaround found</option>
+            <option value="demo_mode" ${e.outcome==='demo_mode'      ? 'selected':''}>Pivoted to demo mode</option>
+            <option value="backup"    ${e.outcome==='backup'         ? 'selected':''}>Moved to backup event</option>
+            <option value="unresolved"${e.outcome==='unresolved'     ? 'selected':''}>Unresolved</option>
+          </select>
+        </div>
+        <textarea class="notes-input"
+          placeholder="Post-class notes for this incident..."
+          onchange="updateLogEntry(${e.id}, 'notes', this.value)">${escapeHtml(e.notes || '')}</textarea>
+      </div>` : '';
+
+    return `
+      <div class="log-item ${open ? 'open' : ''}" onclick="toggleLogExpand(${e.id})">
+        <div class="log-row">
+          <div class="log-title">${escapeHtml(e.title)}</div>
+          <span class="badge ${confClass}">${escapeHtml(e.confidence)}</span>
+          ${pivBadge}
+          <span class="log-time">${timeStr}</span>
+        </div>
+        ${detail}
+      </div>`;
+  }).join('');
+
+  return `
+    <div>
+      <div class="log-header">
+        <h2>Incident log <span style="font-size:15px;font-weight:400;color:var(--text-muted)">(${count} session${count !== 1 ? 's' : ''})</span></h2>
+        ${count > 0 ? `<button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear all</button>` : ''}
+      </div>
+      ${count === 0
+        ? `<div class="log-empty">
+             <p>No triage sessions recorded yet.</p>
+             <button class="btn btn-primary" onclick="switchTab('triage')">Start a triage</button>
+           </div>`
+        : `<div class="log-list">${items}</div>`}
+    </div>`;
+}
+
+function toggleLogExpand(id) {
+  state.expandedLog = state.expandedLog === id ? null : id;
+  renderView();
+}
+
+/* ================================================================
+   MAIN RENDER + ROUTING
+================================================================ */
+function renderView() {
+  const root = document.getElementById('app-root');
+  if (!root) return;
+
+  // Update nav tabs
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  const activeTab = document.getElementById(`tab-${state.view}`);
+  if (activeTab) activeTab.classList.add('active');
+
+  if (state.view === 'triage') {
+    root.innerHTML = state.phase === 'wizard'
+      ? renderWizardStep()
+      : renderRecommendation();
+  } else if (state.view === 'log') {
+    root.innerHTML = renderLog();
+  }
+}
+
+function switchTab(tab) {
+  state.view = tab;
+  renderView();
+}
+
+/* ================================================================
+   DARK MODE
+================================================================ */
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  try { localStorage.setItem('dol_theme', next); } catch (e) {}
+}
+
+/* ================================================================
+   INIT
+================================================================ */
+(function init() {
+  try {
+    const saved = localStorage.getItem('dol_theme');
+    if (saved) {
+      document.documentElement.setAttribute('data-theme', saved);
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (e) {}
+  renderView();
+})();
+function openLightbox(src) {
+  const lb = document.getElementById('lightbox');
+  document.getElementById('lightbox-img').src = src;
+  lb.style.display = 'flex';
+}
+function closeLightbox() {
+  document.getElementById('lightbox').style.display = 'none';
+  document.getElementById('lightbox-img').src = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+</script>
+<div id="lightbox" class="lightbox" style="display:none" onclick="closeLightbox()">
+  <div class="lightbox-inner" onclick="event.stopPropagation()">
+    <img id="lightbox-img" src="" alt="Full size preview">
+    <button class="lightbox-close" onclick="closeLightbox()" aria-label="Close">&#x2715;</button>
+  </div>
+</div>
+</body>
+</html>
