@@ -858,6 +858,30 @@ const RULES = [
   },
 
   {
+    id: 'auth0_error',
+    title: 'Auth0 — user not assigned to client application',
+    causes: [
+      '"User is not assigned to the client application" means Auth0 has the user but they have not been granted access to this specific application',
+      'This is a provisioning issue in the DataOps/Auth0 configuration — the attendee and instructor cannot fix it directly',
+      'The error occasionally clears itself on the next attempt — always retry once before escalating',
+    ],
+    actions: [
+      'Have the attendee click Sign in and retry immediately — the error sometimes self-resolves on the next attempt',
+      'If the error persists after retrying, post to #snowflake-dataops-hol-program in Slack with: attendee email, event link, and a screenshot or copy of the exact error text',
+      'The DataOps team is based in Europe — if your class is outside EU time zones, a response may not come until the next business day',
+      'If you are not in #snowflake-dataops-hol-program, reach out to Cameron Shimmin directly to be added to the channel',
+    ],
+    pivot: false,
+    templates: ['auth0_escalation'],
+    score(a) {
+      let s = 0;
+      if (a.errorText === 'auth0_error') s += 10;
+      if (a.stage === 'auth') s += 2;
+      return s;
+    },
+  },
+
+  {
     id: 'demo_mode_pivot',
     title: 'Continue in instructor-led demo mode',
     causes: [
@@ -957,6 +981,24 @@ Steps already taken:
 
 Please advise as soon as possible — class is currently in session.`,
     vars: ['event_name', 'attendee_email', 'event_link', 'issue_stage', 'exact_error_text', 'affected_count'],
+  },
+
+  auth0_escalation: {
+    id: 'auth0_escalation',
+    type: 'Support escalation',
+    title: 'Auth0 error — escalation to DataOps',
+    body: `Hi team — we have an Auth0 access error during {{event_name}}.
+
+Attendee: {{attendee_email}}
+Event link: {{event_link}}
+Error: "User is not assigned to the client application"
+
+The attendee has already retried Sign in and the error persists.
+
+Please advise when available — class is currently in session.
+
+(Note: if this is outside EU hours, please respond at your earliest opportunity.)`,
+    vars: ['event_name', 'attendee_email', 'event_link'],
   },
 
   stale_browser_learner: {
@@ -1067,7 +1109,7 @@ const QUESTIONS = [
     type: 'options_with_text',
     options: [
       { value: 'no_accounts',  label: 'No accounts currently available',                sub: 'Pool capacity or readiness issue',          img: 'assets/issues/no_accounts_available.png' },
-      { value: 'auth0_error',  label: 'User is not assigned to the client application', sub: 'Auth0 error — escalation usually needed',   img: 'assets/issues/auth0_issue.png' },
+      { value: 'auth0_error',  label: 'User is not assigned to the client application', sub: 'Auth0 error — try Sign in first, then escalate if needed',   img: 'assets/issues/auth0_issue.png' },
       { value: 'slow_fetch',   label: 'Fetching resources took longer than expected',   sub: 'Timeout or slow provisioning',               img: 'assets/issues/fetching_took_longer.jpg' },
       { value: 'signin_loop',  label: 'Password reset not working or sign-in loop',     sub: 'Auth or session state issue' },
       { value: 'bad_instruct', label: 'Lab instructions not loading or wrong content',  sub: 'Instructions button issue',                 img: 'assets/issues/instructions_not_found.png' },
