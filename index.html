@@ -861,13 +861,15 @@ const RULES = [
     id: 'auth0_error',
     title: 'Auth0 — user not assigned to client application',
     causes: [
-      '"User is not assigned to the client application" means Auth0 has the user but they have not been granted access to this specific application',
-      'This is a provisioning issue in the DataOps/Auth0 configuration — the attendee and instructor cannot fix it directly',
-      'The error occasionally clears itself on the next attempt — always retry once before escalating',
+      '"User is not assigned to the client application" appears when an attendee tries to sign in but has not completed the Register flow for this event',
+      'Users must register for each event even if they already have a DataOps.live account — registration un-archives the user and grants access',
+      'Completing the Register flow typically resolves the error immediately; escalation is only needed if it persists after that',
     ],
     actions: [
-      'Have the attendee click Sign in and retry immediately — the error sometimes self-resolves on the next attempt',
-      'If the error persists after retrying, post to #snowflake-dataops-hol-program in Slack with: attendee email, event link, and a screenshot or copy of the exact error text',
+      'Have the attendee go to the event page, enter their email address, and click Register — this un-archives the account and grants access',
+      'After registration completes, they should be directed to Sign in automatically — the Auth0 error should be gone',
+      'Remind the room: everyone must use the Register flow first, even those who already have a DataOps.live account',
+      'If the error persists after completing Register, post to #snowflake-dataops-hol-program in Slack with: attendee email, event link, and a screenshot or copy of the exact error text',
       'The DataOps team is based in Europe — if your class is outside EU time zones, a response may not come until the next business day',
       'If you are not in #snowflake-dataops-hol-program, reach out to Cameron Shimmin directly to be added to the channel',
     ],
@@ -993,7 +995,7 @@ Attendee: {{attendee_email}}
 Event link: {{event_link}}
 Error: "User is not assigned to the client application"
 
-The attendee has already retried Sign in and the error persists.
+The attendee has completed the Register flow and the error persists.
 
 Please advise when available — class is currently in session.
 
@@ -1109,7 +1111,7 @@ const QUESTIONS = [
     type: 'options_with_text',
     options: [
       { value: 'no_accounts',  label: 'No accounts currently available',                sub: 'Pool capacity or readiness issue',          img: 'assets/issues/no_accounts_available.png' },
-      { value: 'auth0_error',  label: 'User is not assigned to the client application', sub: 'Auth0 error — try Sign in first, then escalate if needed',   img: 'assets/issues/auth0_issue.png' },
+      { value: 'auth0_error',  label: 'User is not assigned to the client application', sub: 'Auth0 error — have them Register first',   img: 'assets/issues/auth0_issue.png' },
       { value: 'slow_fetch',   label: 'Fetching resources took longer than expected',   sub: 'Timeout or slow provisioning',               img: 'assets/issues/fetching_took_longer.jpg' },
       { value: 'signin_loop',  label: 'Password reset not working or sign-in loop',     sub: 'Auth or session state issue' },
       { value: 'bad_instruct', label: 'Lab instructions not loading or wrong content',  sub: 'Instructions button issue',                 img: 'assets/issues/instructions_not_found.png' },
